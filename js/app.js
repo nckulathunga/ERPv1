@@ -152,7 +152,13 @@ const App = {
     },
 
     setupNavigation() {
-        document.getElementById('logout-btn').addEventListener('click', () => this.handleLogout());
+        if (this._navSetup) return; // Prevent duplicate event listeners
+        this._navSetup = true;
+
+        const logoutBtn = document.getElementById('logout-btn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', () => this.handleLogout());
+        }
 
         // Mobile Interactions
         const menuBtn = document.getElementById('mobile-menu-btn');
@@ -165,8 +171,8 @@ const App = {
             overlay.classList.toggle('hidden');
         };
 
-        menuBtn.addEventListener('click', toggleSidebar);
-        overlay.addEventListener('click', toggleSidebar);
+        if (menuBtn) menuBtn.addEventListener('click', toggleSidebar);
+        if (overlay) overlay.addEventListener('click', toggleSidebar);
     },
 
     async renderSidebar() {

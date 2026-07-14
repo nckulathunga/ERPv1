@@ -54,14 +54,16 @@ const Auth = {
                 return { success: true, user: this.currentUser };
             }
             
-            // If it's a specific Supabase error (like email not confirmed), return it instead of falling back
-            if (error && error.message && !error.message.toLowerCase().includes('invalid login credentials')) {
-                if (error.message.toLowerCase().includes('fetch') || error.message.toLowerCase().includes('network')) {
-                    console.warn('[Auth] Supabase network error. Falling back to local storage...', error.message);
-                } else {
-                    console.error('[Auth] Supabase specific error:', error.message);
+            // Only block login for email-not-confirmed errors; fall back to local storage for everything else
+            if (error && error.message) {
+                const msg = error.message.toLowerCase();
+                if (msg.includes('email not confirmed') || msg.includes('signup') ) {
+                    console.error('[Auth] Supabase email confirmation error:', error.message);
                     return { success: false, message: error.message };
                 }
+                // For all other errors (bad API key, network, invalid credentials, etc.)
+                // fall through to local storage lookup below
+                console.warn('[Auth] Supabase error, falling back to local storage...', error.message);
             }
 
             // If Supabase failed but we have local storage fallback (for development/rate limits)
