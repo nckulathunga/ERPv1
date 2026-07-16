@@ -6,18 +6,40 @@
 
 const Store = {
     dbName: 'nckulathunga',
-    // Supabase Configuration - USER NEEDS TO FILL THESE
-    supabaseUrl: 'https://pswajipccmiecdkqrnkv.supabase.co',
-    supabaseKey: 'sb_publishable_ORaaWubNVMOpfQ-1G_OjrQ_EvhK-wEl',
+    // ─── Supabase Configuration ───────────────────────────────────────────────
+    // To enable cloud sync, paste your Supabase Project URL and anon/public key
+    // from: https://supabase.com/dashboard → Project Settings → API
+    //
+    // Example:
+    //   supabaseUrl: 'https://xyzcompany.supabase.co',
+    //   supabaseKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+    //
+    // Leave these as empty strings to use localStorage only (offline/demo mode).
+    // ─────────────────────────────────────────────────────────────────────────
+    supabaseUrl: '',
+    supabaseKey: '',
     supabase: null,
     isOffline: false,
 
     init() {
-        if (this.supabaseUrl && this.supabaseKey && typeof supabase !== 'undefined') {
-            this.supabase = supabase.createClient(this.supabaseUrl, this.supabaseKey);
-            console.log('Supabase Initialized');
+        // The Supabase CDN v2 UMD bundle exposes window.supabase with createClient as a named export
+        const supabaseLib = (typeof supabase !== 'undefined') ? supabase : null;
+        if (this.supabaseUrl && this.supabaseKey && supabaseLib && typeof supabaseLib.createClient === 'function') {
+            try {
+                this.supabase = supabaseLib.createClient(this.supabaseUrl, this.supabaseKey);
+                console.log('Supabase Initialized successfully.');
+            } catch (e) {
+                console.error('Supabase client creation failed:', e.message);
+                this.supabase = null;
+            }
         } else {
-            console.warn('Supabase not configured or script not loaded. Falling back to localStorage.');
+            if (!supabaseLib) {
+                console.warn('Supabase library not loaded. Falling back to localStorage.');
+            } else if (!this.supabaseUrl || !this.supabaseKey) {
+                console.warn('Supabase URL or Key not configured. Falling back to localStorage.');
+            } else {
+                console.warn('supabase.createClient is not a function — check the CDN version. Falling back to localStorage.');
+            }
         }
 
         if (!localStorage.getItem(this.dbName)) {

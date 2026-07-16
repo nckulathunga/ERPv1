@@ -1084,19 +1084,24 @@
                     <p class="service-desc">Reserve trucks of various sizes for your specific load requirements. Available daily, weekly, or on-demand.</p>
                 </div>
                 <div class="service-card reveal">
-                    <div class="service-icon icon-green">📦</div>
-                    <h3 class="service-name">Freight & Cargo</h3>
-                    <p class="service-desc">Safe and reliable freight transport for bulk goods, machinery, raw materials, and commercial cargo.</p>
+                    <div class="service-icon icon-green">👷</div>
+                    <h3 class="service-name">Staff Service</h3>
+                    <p class="service-desc">Skilled and experienced manpower supplied for loading, unloading, warehousing, and logistics support operations.</p>
                 </div>
                 <div class="service-card reveal">
-                    <div class="service-icon icon-teal">🚚</div>
-                    <h3 class="service-name">Last-Mile Delivery</h3>
-                    <p class="service-desc">Efficient final-mile delivery solutions ensuring your packages reach customers on time, every time.</p>
+                    <div class="service-icon icon-teal">🚌</div>
+                    <h3 class="service-name">Bus Hire</h3>
+                    <p class="service-desc">Comfortable and reliable bus hire for corporate outings, staff transport, school trips, and group travel.</p>
                 </div>
                 <div class="service-card reveal">
-                    <div class="service-icon icon-purple">📍</div>
-                    <h3 class="service-name">Live GPS Tracking</h3>
-                    <p class="service-desc">Real-time tracking of your shipment with instant notifications at every milestone of the journey.</p>
+                    <div class="service-icon icon-purple">🚛🏗️</div>
+                    <h3 class="service-name">Vehicle Carrier / Boom Truck Service</h3>
+                    <p class="service-desc">Safe vehicle transportation on specialised carrier trucks, plus crane-equipped boom trucks for heavy lifting and industrial projects.</p>
+                </div>
+                <div class="service-card reveal">
+                    <div class="service-icon icon-pink">🚜</div>
+                    <h3 class="service-name">Excavator Service</h3>
+                    <p class="service-desc">Powerful excavator hire for earthmoving, site clearing, demolition, and civil engineering works.</p>
                 </div>
             </div>
         </div>
@@ -1154,12 +1159,14 @@
                             <select class="form-select" id="req-service" name="service" required>
                                 <option value="" disabled selected>Select a service…</option>
                                 <option value="truck-booking">🚛 Truck Booking</option>
-                                <option value="freight">📦 Freight & Cargo Transport</option>
+                                <option value="staff-service">👷 Staff Service</option>
+                                <option value="bus-hire">🚌 Bus Hire</option>
+                                <option value="refrigerated">❄️ Refrigerated / Cold Trucks (Freezer)</option>
+                                <option value="freight">📦 Freight &amp; Cargo Transport</option>
                                 <option value="last-mile">🚚 Last-Mile Delivery</option>
-                                <option value="full-truckload">🏗️ Full Truckload (FTL)</option>
-                                <option value="less-than-truckload">📫 Less-Than-Truckload (LTL)</option>
-                                <option value="refrigerated">❄️ Refrigerated / Cold Chain</option>
-                                <option value="heavy-haulage">⚙️ Heavy Haulage / Oversize</option>
+                                <option value="carrier-service">🚛 Vehicle Carrier Service</option>
+                                <option value="boom-truck">🏗️ Boom Truck Service</option>
+                                <option value="excavator-service">🚜 Excavator Service</option>
                                 <option value="other">💬 Other / Custom Request</option>
                             </select>
                         </div>
@@ -1168,12 +1175,13 @@
                             <label class="form-label" for="req-vehicle">Vehicle Size</label>
                             <select class="form-select" id="req-vehicle" name="vehicleSize">
                                 <option value="" disabled selected>Select size…</option>
-                                <option value="mini">Mini Van (up to 1 ton)</option>
-                                <option value="light">Light Truck (1–3 ton)</option>
-                                <option value="medium">Medium Truck (3–8 ton)</option>
-                                <option value="heavy">Heavy Truck (8–20 ton)</option>
-                                <option value="extra-heavy">Extra Heavy (20+ ton)</option>
-                                <option value="not-sure">Not Sure / Advise Me</option>
+                                <option value="7ft">7 Feet</option>
+                                <option value="10.5ft">10.5 Feet</option>
+                                <option value="12.5ft">12.5 Feet</option>
+                                <option value="14.5ft">14.5 Feet</option>
+                                <option value="16.5ft">16.5 Feet</option>
+                                <option value="18ft">18 Feet</option>
+                                <option value="20ft">20 Feet</option>
                             </select>
                         </div>
 
@@ -1341,11 +1349,21 @@
     <!-- ================================================================
          SCRIPTS — ERP dependencies
     ================================================================ -->
+    <!-- EmailJS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <script>
+        (function () {
+            emailjs.init({ publicKey: 'ykfJ__Z7FdjAbm1Mk' });
+        })();
+    </script>
+
     <!-- Tailwind CSS (CDN) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>tailwind.config = { theme: { extend: { colors: { primary: '#f72585' } } } }</script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- ERP Modules -->
     <script src="js/store.js"></script>
     <script src="js/auth.js"></script>
@@ -1439,44 +1457,80 @@
                 return;
             }
 
-            // Simulate submission (replace with your actual API call)
             submitBtn.classList.add('loading');
             submitBtn.disabled = true;
 
             // Collect form data
             const formData = new FormData(form);
             const requestData = Object.fromEntries(formData.entries());
-            requestData.submittedAt = new Date().toISOString();
+            requestData.submittedAt = new Date().toLocaleString('en-LK', { timeZone: 'Asia/Colombo' });
             requestData.status = 'pending';
             requestData.id = 'REQ-' + Date.now();
 
-            console.log('[Mathalee] Service Request Submitted:', requestData);
-
-            // Save to localStorage (replace with API / Supabase call as needed)
+            // Save to localStorage (backup copy)
             try {
                 const existing = JSON.parse(localStorage.getItem('mathaleeServiceRequests') || '[]');
                 existing.push(requestData);
                 localStorage.setItem('mathaleeServiceRequests', JSON.stringify(existing));
+            } catch (_) {}
 
-                await new Promise(resolve => setTimeout(resolve, 1200)); // Simulated delay
+            // ── Send email via EmailJS ────────────────────────────────────────
+            // Replace YOUR_SERVICE_ID and YOUR_TEMPLATE_ID with your EmailJS values
+            const emailParams = {
+                to_email:     'maathalee@gmail.com',
+                request_id:   requestData.id,
+                from_name:    requestData.name    || '—',
+                from_email:   requestData.email   || '—',
+                phone:        requestData.phone   || '—',
+                company:      requestData.company || '—',
+                service:      requestData.service || '—',
+                vehicle_size: requestData.vehicleSize || '—',
+                pickup:       requestData.pickup   || '—',
+                delivery:     requestData.delivery || '—',
+                date:         requestData.date     || '—',
+                time:         requestData.time     || '—',
+                cargo:        requestData.cargo    || '—',
+                weight:       requestData.weight   || '—',
+                notes:        requestData.notes    || '—',
+                submitted_at: requestData.submittedAt,
+            };
+
+            try {
+                // Send via EmailJS → maathalee@gmail.com
+                await emailjs.send('service_7q0bvvj', 'template_ynd2hy8', {
+                    to_email:     'maathalee@gmail.com',
+                    request_id:   requestData.id,
+                    submitted_at: requestData.submittedAt,
+                    from_name:    requestData.name        || '—',
+                    phone:        requestData.phone       || '—',
+                    from_email:   requestData.email       || '—',
+                    company:      requestData.company     || '—',
+                    service:      requestData.service     || '—',
+                    vehicle_size: requestData.vehicleSize || '—',
+                    pickup:       requestData.pickup      || '—',
+                    delivery:     requestData.delivery    || '—',
+                    date:         requestData.date        || '—',
+                    time:         requestData.time        || '—',
+                    cargo:        requestData.cargo       || '—',
+                    weight:       requestData.weight      || '—',
+                    notes:        requestData.notes       || '—',
+                });
 
                 submitBtn.classList.remove('loading');
                 submitBtn.disabled = false;
-
-                showToast(`✅ Request ${requestData.id} submitted! We'll contact you within 2 hours.`, 'success');
+                showToast(`Request ${requestData.id} sent! We'll contact you within 2 hours.`, 'success');
                 form.reset();
 
-                // Reset field styling
                 form.querySelectorAll('.form-input, .form-select, .form-textarea').forEach(f => {
                     f.style.borderColor = '';
-                    f.style.boxShadow = '';
+                    f.style.boxShadow   = '';
                 });
 
             } catch (error) {
                 submitBtn.classList.remove('loading');
                 submitBtn.disabled = false;
-                showToast('Something went wrong. Please try again.', 'error');
-                console.error('[FleetFlow] Submission error:', error);
+                showToast('Could not send request. Please call us directly on 076 328 2003.', 'error');
+                console.error('[Mathalee] EmailJS error:', error);
             }
         });
 
