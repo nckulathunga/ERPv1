@@ -16,8 +16,8 @@ const Store = {
     //
     // Leave these as empty strings to use localStorage only (offline/demo mode).
     // ─────────────────────────────────────────────────────────────────────────
-    supabaseUrl: '',
-    supabaseKey: '',
+    supabaseUrl: 'https://pswajipccmiecdkqrnkv.supabase.co',
+    supabaseKey: 'sb_publishable_ORaaWubNVMOpfQ-1G_OjrQ_EvhK-wEl',
     supabase: null,
     isOffline: false,
 
