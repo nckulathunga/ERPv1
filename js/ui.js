@@ -68,8 +68,10 @@ const UI = {
 
     async renderUserManagement() {
         this.clearContent();
-        const users = await Store.getAll('users');
+        const users = (await Store.getAll('users')) || [];
         const roles = (await Store.getAll('roles')) || ['admin', 'manager', 'finance', 'supervisor', 'driver', 'accountant'];
+        const pageMeta = this.getPaginatedData('users', users);
+        const paginatedUsers = pageMeta.pageItems;
 
         const html = `
              <div class="fade-in space-y-6">
@@ -77,47 +79,50 @@ const UI = {
                     <h2 class="text-2xl font-bold text-gray-800">${I18n.t('user_management')}</h2>
                 </div>
                 
-                <div class="bg-white rounded-xl shadow-sm glass-card overflow-hidden">
-                    <table class="w-full text-left">
-                        <thead class="bg-gray-50 border-b border-gray-200">
-                            <tr>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('full_name')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('email')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('password')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('role_request')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('status')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200">
-                            ${await Promise.all(users.map(async u => `
-                                <tr class="hover:bg-gray-50">
-                                    <td class="px-6 py-4 font-medium text-gray-900">${u.name}</td>
-                                    <td class="px-6 py-4 text-gray-500">${u.email}</td>
-                                    <td class="px-6 py-4 text-gray-500 font-mono text-xs">${u.password || '••••••'}</td>
-                                    <td class="px-6 py-4 capitalize text-gray-700">
-                                        ${typeof u.role === 'object' ? (u.role.name || 'User') : u.role}
-                                    </td>
-                                    <td class="px-6 py-4">
-                                        <span class="px-2 py-1 text-xs font-semibold rounded-full ${u.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
-                                            ${u.status}
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4 flex items-center gap-2">
-                                        ${u.status === 'pending' ? `
-                                            <button onclick="App.handleUserAction('${u.id}', 'active')" class="text-green-600 hover:text-green-800 font-medium text-sm">${I18n.t('approve')}</button>
-                                            <button onclick="App.handleUserAction('${u.id}', 'rejected')" class="text-red-600 hover:text-red-800 font-medium text-sm">${I18n.t('reject')}</button>
-                                        ` : ''}
-                                        ${await Auth.hasPermission('manage_users') ? `
-                                            <button onclick="App.editUser('${u.id}')" class="text-blue-600 hover:text-blue-800 font-medium text-sm">${I18n.t('edit')}</button>
-                                            <button onclick="App.deleteUser('${u.id}')" class="text-red-600 hover:text-red-800 font-medium text-sm">${I18n.t('delete')}</button>
-                                        ` : ''}
-                                    </td>
+                <div class="bg-white rounded-xl shadow-sm glass-card overflow-hidden a4-print-section">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left a4-result-table">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('full_name')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('email')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('password')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('role_request')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('status')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase no-print">Actions</th>
                                 </tr>
-                            `)).then(rows => rows.join(''))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                ${await Promise.all(paginatedUsers.map(async u => `
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-6 py-3 text-sm font-medium text-gray-900">${u.name}</td>
+                                        <td class="px-6 py-3 text-sm text-gray-500">${u.email}</td>
+                                        <td class="px-6 py-3 text-gray-500 font-mono text-xs">${u.password || '••••••'}</td>
+                                        <td class="px-6 py-3 text-sm capitalize text-gray-700">
+                                            ${typeof u.role === 'object' ? (u.role.name || 'User') : u.role}
+                                        </td>
+                                        <td class="px-6 py-3">
+                                            <span class="px-2 py-1 text-xs font-semibold rounded-full ${u.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
+                                                ${u.status}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-3 flex items-center gap-2 no-print">
+                                            ${u.status === 'pending' ? `
+                                                <button onclick="App.handleUserAction('${u.id}', 'active')" class="text-green-600 hover:text-green-800 font-medium text-sm">${I18n.t('approve')}</button>
+                                                <button onclick="App.handleUserAction('${u.id}', 'rejected')" class="text-red-600 hover:text-red-800 font-medium text-sm">${I18n.t('reject')}</button>
+                                            ` : ''}
+                                            ${await Auth.hasPermission('manage_users') ? `
+                                                <button onclick="App.editUser('${u.id}')" class="text-blue-600 hover:text-blue-800 font-medium text-sm">${I18n.t('edit')}</button>
+                                                <button onclick="App.deleteUser('${u.id}')" class="text-red-600 hover:text-red-800 font-medium text-sm">${I18n.t('delete')}</button>
+                                            ` : ''}
+                                        </td>
+                                    </tr>
+                                `)).then(rows => rows.join(''))}
+                            </tbody>
+                        </table>
+                    </div>
                     ${users.length === 0 ? this.renderEmptyState('No users found') : ''}
+                    ${this.renderA4PaginationBar('users', pageMeta)}
                 </div>
 
                 <!-- Role Management Section -->
@@ -222,14 +227,100 @@ const UI = {
         }
     },
 
+    // Shared A4 pagination state per tab (25 lines fits 1 A4 portrait sheet)
+    tabPagination: {
+        vehicles: { page: 1, perPage: 25 },
+        invoices: { page: 1, perPage: 25 },
+        expenses: { page: 1, perPage: 25 },
+        maintenance: { page: 1, perPage: 25 },
+        users: { page: 1, perPage: 25 }
+    },
+
+    getPaginatedData(tab, items) {
+        const state = this.tabPagination[tab] || (this.tabPagination[tab] = { page: 1, perPage: 25 });
+        const totalItems = items.length;
+        const perPageSetting = state.perPage ?? 25;
+        const perPage = perPageSetting === 'all' ? Math.max(1, totalItems) : Number(perPageSetting) || 25;
+        const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+        const currentPage = Math.min(Math.max(1, state.page || 1), totalPages);
+        state.page = currentPage;
+        const startIdx = (currentPage - 1) * perPage;
+        const endIdx = Math.min(startIdx + perPage, totalItems);
+        const pageItems = perPageSetting === 'all' ? items : items.slice(startIdx, endIdx);
+        return { pageItems, totalItems, totalPages, currentPage, startIdx, endIdx, perPageSetting };
+    },
+
+    setTabPage(tab, page) {
+        if (!this.tabPagination[tab]) this.tabPagination[tab] = { page: 1, perPage: 25 };
+        this.tabPagination[tab].page = Math.max(1, page);
+        this.rerenderTab(tab);
+    },
+
+    setTabPerPage(tab, value) {
+        if (!this.tabPagination[tab]) this.tabPagination[tab] = { page: 1, perPage: 25 };
+        this.tabPagination[tab].perPage = value === 'all' ? 'all' : parseInt(value, 10) || 25;
+        this.tabPagination[tab].page = 1;
+        this.rerenderTab(tab);
+    },
+
+    rerenderTab(tab) {
+        switch (tab) {
+            case 'vehicles': this.renderVehicles(); break;
+            case 'invoices': this.renderInvoices(); break;
+            case 'expenses': this.renderExpenses(); break;
+            case 'maintenance': this.renderMaintenanceView(); break;
+            case 'users': this.renderUserManagement(); break;
+        }
+    },
+
+    renderA4PaginationBar(tab, meta) {
+        if (meta.totalItems === 0) return '';
+        const { totalItems, totalPages, currentPage, startIdx, endIdx, perPageSetting } = meta;
+        const pages = [];
+        const delta = 1;
+        for (let p = 1; p <= totalPages; p++) {
+            if (p === 1 || p === totalPages || (p >= currentPage - delta && p <= currentPage + delta)) {
+                pages.push(p);
+            } else if (pages[pages.length - 1] !== '...') {
+                pages.push('...');
+            }
+        }
+        const pageButtons = pages.map(p => {
+            if (p === '...') return `<span class="px-2 py-1 text-xs text-gray-400">...</span>`;
+            const active = p === currentPage;
+            return `<button onclick="UI.setTabPage('${tab}', ${p})" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${active ? 'bg-primary text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${p}</button>`;
+        }).join('');
+
+        return `
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-3 bg-gray-50 border-t border-gray-200 no-print">
+                <div class="flex flex-wrap items-center gap-3 text-xs text-gray-600">
+                    <span>Showing <span class="font-semibold text-gray-900">${startIdx + 1}–${endIdx}</span> of <span class="font-semibold text-gray-900">${totalItems}</span> (A4 Sheet ${currentPage} of ${totalPages})</span>
+                    <label class="flex items-center gap-1.5">
+                        <span>Lines/sheet:</span>
+                        <select onchange="UI.setTabPerPage('${tab}', this.value)" class="px-2 py-1 rounded border border-gray-300 bg-white text-xs font-medium text-gray-700 outline-none">
+                            <option value="25" ${perPageSetting == 25 ? 'selected' : ''}>25 (A4 Fit)</option>
+                            <option value="20" ${perPageSetting == 20 ? 'selected' : ''}>20</option>
+                            <option value="15" ${perPageSetting == 15 ? 'selected' : ''}>15</option>
+                            <option value="30" ${perPageSetting == 30 ? 'selected' : ''}>30</option>
+                            <option value="all" ${perPageSetting === 'all' ? 'selected' : ''}>All</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="UI.setTabPage('${tab}', ${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">Prev</button>
+                    ${pageButtons}
+                    <button onclick="UI.setTabPage('${tab}', ${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">Next</button>
+                </div>
+            </div>
+        `;
+    },
+
     // Expenses filter state
     expensesFilter: {
         type: 'all',
         fromDate: null,
         toDate: null,
-        vehicleId: 'all',
-        page: 1,
-        perPage: 25 // Fits 1 A4 portrait sheet
+        vehicleId: 'all'
     },
 
     setExpensesFilter(type, fromDate = null, toDate = null, vehicleId = null) {
@@ -237,28 +328,17 @@ const UI = {
             ...this.expensesFilter,
             type,
             fromDate,
-            toDate,
-            page: 1
+            toDate
         };
         if (vehicleId !== null) this.expensesFilter.vehicleId = vehicleId;
+        this.tabPagination.expenses.page = 1;
         this.renderExpenses();
     },
 
     applyExpensesVehicleFilter() {
         const vehicleId = document.getElementById('filter-expenses-vehicle').value;
         this.expensesFilter.vehicleId = vehicleId;
-        this.expensesFilter.page = 1;
-        this.renderExpenses();
-    },
-
-    setExpensesPage(page) {
-        this.expensesFilter.page = Math.max(1, page);
-        this.renderExpenses();
-    },
-
-    setExpensesPerPage(value) {
-        this.expensesFilter.perPage = value === 'all' ? 'all' : parseInt(value, 10) || 25;
-        this.expensesFilter.page = 1;
+        this.tabPagination.expenses.page = 1;
         this.renderExpenses();
     },
 
@@ -286,12 +366,14 @@ const UI = {
             toDate
         };
         if (vehicleId !== null) this.maintenanceFilter.vehicleId = vehicleId;
+        this.tabPagination.maintenance.page = 1;
         this.renderMaintenanceView();
     },
 
     applyMaintenanceVehicleFilter() {
         const vehicleId = document.getElementById('filter-maintenance-vehicle').value;
         this.maintenanceFilter.vehicleId = vehicleId;
+        this.tabPagination.maintenance.page = 1;
         this.renderMaintenanceView();
     },
 
@@ -514,7 +596,9 @@ const UI = {
 
     async renderVehicles() {
         this.clearContent();
-        const vehicles = await Store.getAll('vehicles');
+        const vehicles = (await Store.getAll('vehicles')) || [];
+        const pageMeta = this.getPaginatedData('vehicles', vehicles);
+        const paginatedVehicles = pageMeta.pageItems;
 
         const html = `
             <div class="fade-in space-y-6">
@@ -525,42 +609,45 @@ const UI = {
                     </button>
                 </div>
 
-                <div class="bg-white rounded-xl shadow-sm glass-card overflow-hidden">
-                    <table class="w-full text-left">
-                        <thead class="bg-gray-50 border-b border-gray-200">
-                            <tr>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('plate_number')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('make')} / ${I18n.t('model')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('year')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('current_mileage')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('status')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200">
-                            ${await Promise.all(vehicles.map(async v => `
-                                <tr class="hover:bg-gray-50">
-                                    <td class="px-6 py-4 font-medium text-gray-900">${v.plate}</td>
-                                    <td class="px-6 py-4 text-gray-500">${v.make} ${v.model}</td>
-                                    <td class="px-6 py-4 text-gray-500">${v.year}</td>
-                                    <td class="px-6 py-4 text-gray-500">${v.mileage.toLocaleString()} km</td>
-                                    <td class="px-6 py-4">
-                                        <span class="px-2 py-1 text-xs font-semibold rounded-full ${v.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
-                                            ${I18n.t(v.status.toLowerCase()) || v.status}
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4 flex items-center gap-2">
-                                        <button onclick="App.viewVehicleDetails('${v.id}')" class="text-primary hover:text-blue-700 font-medium text-sm">${I18n.t('details')}</button>
-                                        ${await Auth.hasPermission('admin') ? `
-                                        <button onclick="App.editVehicle('${v.id}')" class="text-blue-600 hover:text-blue-800 font-medium text-sm">${I18n.t('edit')}</button>
-                                        <button onclick="App.deleteVehicle('${v.id}')" class="text-red-600 hover:text-red-800 font-medium text-sm">${I18n.t('delete')}</button>
-                                        ` : ''}
-                                    </td>
+                <div class="bg-white rounded-xl shadow-sm glass-card overflow-hidden a4-print-section">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left a4-result-table">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('plate_number')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('make')} / ${I18n.t('model')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('year')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('current_mileage')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('status')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase no-print">Actions</th>
                                 </tr>
-                            `)).then(rows => rows.join(''))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                ${await Promise.all(paginatedVehicles.map(async v => `
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-6 py-3 text-sm font-medium text-gray-900">${v.plate}</td>
+                                        <td class="px-6 py-3 text-sm text-gray-500">${v.make} ${v.model}</td>
+                                        <td class="px-6 py-3 text-sm text-gray-500">${v.year}</td>
+                                        <td class="px-6 py-3 text-sm text-gray-500">${v.mileage.toLocaleString()} km</td>
+                                        <td class="px-6 py-3">
+                                            <span class="px-2 py-1 text-xs font-semibold rounded-full ${v.status === 'Active' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
+                                                ${I18n.t(v.status.toLowerCase()) || v.status}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-3 flex items-center gap-2 no-print">
+                                            <button onclick="App.viewVehicleDetails('${v.id}')" class="text-primary hover:text-blue-700 font-medium text-sm">${I18n.t('details')}</button>
+                                            ${await Auth.hasPermission('admin') ? `
+                                            <button onclick="App.editVehicle('${v.id}')" class="text-blue-600 hover:text-blue-800 font-medium text-sm">${I18n.t('edit')}</button>
+                                            <button onclick="App.deleteVehicle('${v.id}')" class="text-red-600 hover:text-red-800 font-medium text-sm">${I18n.t('delete')}</button>
+                                            ` : ''}
+                                        </td>
+                                    </tr>
+                                `)).then(rows => rows.join(''))}
+                            </tbody>
+                        </table>
+                    </div>
                     ${vehicles.length === 0 ? this.renderEmptyState('No vehicles found') : ''}
+                    ${this.renderA4PaginationBar('vehicles', pageMeta)}
                 </div>
             </div>
         `;
@@ -579,7 +666,9 @@ const UI = {
     // --- Invoice ---
     async renderInvoices() {
         this.clearContent();
-        const invoices = await Store.getAll('invoices');
+        const invoices = (await Store.getAll('invoices')) || [];
+        const pageMeta = this.getPaginatedData('invoices', invoices);
+        const paginatedInvoices = pageMeta.pageItems;
 
         const html = `
             <div class="fade-in space-y-6">
@@ -590,42 +679,45 @@ const UI = {
                     </button>
                 </div>
 
-                <div class="bg-white rounded-xl shadow-sm glass-card overflow-hidden">
-                    <table class="w-full text-left">
-                        <thead class="bg-gray-50 border-b border-gray-200">
-                            <tr>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">ID</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('client_name')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('date')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('amount')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('status')}</th>
-                                <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-200">
-                            ${await Promise.all(invoices.map(async i => `
-                                <tr class="hover:bg-gray-50">
-                                    <td class="px-6 py-4 font-medium text-gray-900">${i.id}</td>
-                                    <td class="px-6 py-4 text-gray-500">${i.clientId}</td>
-                                    <td class="px-6 py-4 text-gray-500">${i.issueDate}</td>
-                                    <td class="px-6 py-4 text-gray-900 font-medium">${this.formatCurrency(i.amount)}</td>
-                                    <td class="px-6 py-4">
-                                        <span class="px-2 py-1 text-xs font-semibold rounded-full ${i.status === 'Paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
-                                            ${I18n.t(i.status.toLowerCase()) || i.status}
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4 flex items-center gap-2">
-                                        ${await Auth.hasPermission('admin') ? `
-                                            <button onclick="App.editInvoice('${i.id}')" class="text-blue-600 hover:text-blue-800 font-medium text-sm">${I18n.t('edit')}</button>
-                                            <button onclick="App.deleteInvoice('${i.id}')" class="text-red-600 hover:text-red-800 font-medium text-sm">${I18n.t('delete')}</button>
-                                        ` : ''}
-                                        <button onclick="App.printInvoice('${i.id}')" class="text-primary hover:text-blue-700 font-medium text-sm">Print</button>
-                                    </td>
+                <div class="bg-white rounded-xl shadow-sm glass-card overflow-hidden a4-print-section">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left a4-result-table">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">ID</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('client_name')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('date')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('amount')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('status')}</th>
+                                    <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase no-print">Actions</th>
                                 </tr>
-                            `)).then(rows => rows.join(''))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                ${await Promise.all(paginatedInvoices.map(async i => `
+                                    <tr class="hover:bg-gray-50">
+                                        <td class="px-6 py-3 text-sm font-medium text-gray-900">${i.id}</td>
+                                        <td class="px-6 py-3 text-sm text-gray-500">${i.clientId}</td>
+                                        <td class="px-6 py-3 text-sm text-gray-500">${i.issueDate}</td>
+                                        <td class="px-6 py-3 text-sm text-gray-900 font-medium">${this.formatCurrency(i.amount)}</td>
+                                        <td class="px-6 py-3">
+                                            <span class="px-2 py-1 text-xs font-semibold rounded-full ${i.status === 'Paid' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
+                                                ${I18n.t(i.status.toLowerCase()) || i.status}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-3 flex items-center gap-2 no-print">
+                                            ${await Auth.hasPermission('admin') ? `
+                                                <button onclick="App.editInvoice('${i.id}')" class="text-blue-600 hover:text-blue-800 font-medium text-sm">${I18n.t('edit')}</button>
+                                                <button onclick="App.deleteInvoice('${i.id}')" class="text-red-600 hover:text-red-800 font-medium text-sm">${I18n.t('delete')}</button>
+                                            ` : ''}
+                                            <button onclick="App.printInvoice('${i.id}')" class="text-primary hover:text-blue-700 font-medium text-sm">Print</button>
+                                        </td>
+                                    </tr>
+                                `)).then(rows => rows.join(''))}
+                            </tbody>
+                        </table>
+                    </div>
                     ${invoices.length === 0 ? this.renderEmptyState('No invoices found') : ''}
+                    ${this.renderA4PaginationBar('invoices', pageMeta)}
                 </div>
             </div>
         `;
@@ -657,36 +749,10 @@ const UI = {
             ...generalExpenses.map(l => ({ ...l, category: 'General' }))
         ].sort((a, b) => new Date(b.date) - new Date(a.date));
 
-        const totalItems = expenses.length;
-        const perPageSetting = this.expensesFilter.perPage ?? 25;
-        const perPage = perPageSetting === 'all' ? Math.max(1, totalItems) : Number(perPageSetting) || 25;
-        const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
-        const currentPage = Math.min(Math.max(1, this.expensesFilter.page || 1), totalPages);
-        this.expensesFilter.page = currentPage;
-        const startIdx = (currentPage - 1) * perPage;
-        const endIdx = Math.min(startIdx + perPage, totalItems);
-        const paginatedExpenses = perPageSetting === 'all' ? expenses : expenses.slice(startIdx, endIdx);
+        const pageMeta = this.getPaginatedData('expenses', expenses);
+        const paginatedExpenses = pageMeta.pageItems;
 
         const getPlate = (id) => vehicles.find(v => v.id === id)?.plate || id;
-
-        const buildPageButtons = () => {
-            const pages = [];
-            const delta = 1;
-            for (let p = 1; p <= totalPages; p++) {
-                if (p === 1 || p === totalPages || (p >= currentPage - delta && p <= currentPage + delta)) {
-                    pages.push(p);
-                } else if (pages[pages.length - 1] !== '...') {
-                    pages.push('...');
-                }
-            }
-            return pages.map(p => {
-                if (p === '...') {
-                    return `<span class="px-2 py-1 text-xs text-gray-400">...</span>`;
-                }
-                const active = p === currentPage;
-                return `<button onclick="UI.setExpensesPage(${p})" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${active ? 'bg-primary text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${p}</button>`;
-            }).join('');
-        };
 
         const html = `
             <div class="fade-in space-y-6">
@@ -745,9 +811,9 @@ const UI = {
                     </div>
                 </div>
 
-                <div id="expenses-print-section" class="bg-white rounded-xl shadow-sm glass-card overflow-hidden">
+                <div id="expenses-print-section" class="bg-white rounded-xl shadow-sm glass-card overflow-hidden a4-print-section">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left expenses-a4-table">
+                        <table class="w-full text-left a4-result-table">
                             <thead class="bg-gray-50 border-b border-gray-200">
                                 <tr>
                                     <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('date')}</th>
@@ -801,28 +867,7 @@ const UI = {
                             </tbody>
                         </table>
                     </div>
-                    ${totalItems > 0 ? `
-                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-3 bg-gray-50 border-t border-gray-200 no-print">
-                        <div class="flex flex-wrap items-center gap-3 text-xs text-gray-600">
-                            <span>Showing <span class="font-semibold text-gray-900">${startIdx + 1}–${endIdx}</span> of <span class="font-semibold text-gray-900">${totalItems}</span> (A4 Sheet ${currentPage} of ${totalPages})</span>
-                            <label class="flex items-center gap-1.5">
-                                <span>Lines/sheet:</span>
-                                <select onchange="UI.setExpensesPerPage(this.value)" class="px-2 py-1 rounded border border-gray-300 bg-white text-xs font-medium text-gray-700 outline-none">
-                                    <option value="25" ${perPageSetting == 25 ? 'selected' : ''}>25 (A4 Fit)</option>
-                                    <option value="20" ${perPageSetting == 20 ? 'selected' : ''}>20</option>
-                                    <option value="15" ${perPageSetting == 15 ? 'selected' : ''}>15</option>
-                                    <option value="30" ${perPageSetting == 30 ? 'selected' : ''}>30</option>
-                                    <option value="all" ${perPageSetting === 'all' ? 'selected' : ''}>All</option>
-                                </select>
-                            </label>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <button onclick="UI.setExpensesPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">Prev</button>
-                            ${buildPageButtons()}
-                            <button onclick="UI.setExpensesPage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">Next</button>
-                        </div>
-                    </div>
-                    ` : ''}
+                    ${this.renderA4PaginationBar('expenses', pageMeta)}
                 </div>
             </div>
         `;
@@ -844,6 +889,9 @@ const UI = {
 
         // Sort by date descending
         maintenanceLogs.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        const pageMeta = this.getPaginatedData('maintenance', maintenanceLogs);
+        const paginatedMaintenance = pageMeta.pageItems;
 
         const getPlate = (id) => vehicles.find(v => v.id === id)?.plate || id;
 
@@ -896,9 +944,9 @@ const UI = {
                     </div>
                 </div>
 
-                <div class="bg-white rounded-xl shadow-sm glass-card overflow-hidden">
+                <div class="bg-white rounded-xl shadow-sm glass-card overflow-hidden a4-print-section">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left">
+                        <table class="w-full text-left a4-result-table">
                             <thead class="bg-gray-50 border-b border-gray-200">
                                 <tr>
                                     <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('date')}</th>
@@ -906,23 +954,23 @@ const UI = {
                                     <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('description')}</th>
                                     <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('type')}</th>
                                     <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('cost')}</th>
-                                    ${await Auth.hasPermission('manage_maintenance_logs') ? `<th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase text-right">${I18n.t('actions') || 'Actions'}</th>` : ''}
+                                    ${await Auth.hasPermission('manage_maintenance_logs') ? `<th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase text-right no-print">${I18n.t('actions') || 'Actions'}</th>` : ''}
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-200">
-                                ${maintenanceLogs.length > 0 ? await Promise.all(maintenanceLogs.map(async e => `
+                                ${paginatedMaintenance.length > 0 ? await Promise.all(paginatedMaintenance.map(async e => `
                                     <tr class="hover:bg-gray-50 group">
-                                        <td class="px-6 py-4 text-gray-500">${this.formatDate(e.date)}</td>
-                                        <td class="px-6 py-4 font-medium text-gray-900">${getPlate(e.vehicleId)}</td>
-                                        <td class="px-6 py-4 text-sm text-gray-600">${e.description}</td>
-                                        <td class="px-6 py-4">
+                                        <td class="px-6 py-3 text-sm text-gray-500">${this.formatDate(e.date)}</td>
+                                        <td class="px-6 py-3 text-sm font-medium text-gray-900">${getPlate(e.vehicleId)}</td>
+                                        <td class="px-6 py-3 text-sm text-gray-600">${e.description}</td>
+                                        <td class="px-6 py-3">
                                             <span class="px-2 py-1 text-xs font-semibold rounded-full ${e.type === 'Routine' ? 'bg-blue-100 text-blue-800' : (e.type === 'Repair' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800')}">
                                                 ${I18n.t(e.type.toLowerCase()) || e.type}
                                             </span>
                                         </td>
-                                        <td class="px-6 py-4 font-bold text-gray-900">${this.formatCurrency(e.cost)}</td>
+                                        <td class="px-6 py-3 text-sm font-bold text-gray-900">${this.formatCurrency(e.cost)}</td>
                                         ${await Auth.hasPermission('manage_maintenance_logs') ? `
-                                        <td class="px-6 py-4 text-right whitespace-nowrap">
+                                        <td class="px-6 py-3 text-right whitespace-nowrap no-print">
                                             <div class="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <button onclick="App.editMaintenanceLog('${e.id}')" class="text-blue-600 hover:text-blue-800">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
@@ -947,6 +995,7 @@ const UI = {
                             </tbody>
                         </table>
                     </div>
+                    ${this.renderA4PaginationBar('maintenance', pageMeta)}
                 </div>
             </div>
         `;
