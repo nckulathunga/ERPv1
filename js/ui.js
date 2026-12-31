@@ -227,7 +227,9 @@ const UI = {
         type: 'all',
         fromDate: null,
         toDate: null,
-        vehicleId: 'all'
+        vehicleId: 'all',
+        page: 1,
+        perPage: 25 // Fits 1 A4 portrait sheet
     },
 
     setExpensesFilter(type, fromDate = null, toDate = null, vehicleId = null) {
@@ -235,7 +237,8 @@ const UI = {
             ...this.expensesFilter,
             type,
             fromDate,
-            toDate
+            toDate,
+            page: 1
         };
         if (vehicleId !== null) this.expensesFilter.vehicleId = vehicleId;
         this.renderExpenses();
@@ -244,6 +247,18 @@ const UI = {
     applyExpensesVehicleFilter() {
         const vehicleId = document.getElementById('filter-expenses-vehicle').value;
         this.expensesFilter.vehicleId = vehicleId;
+        this.expensesFilter.page = 1;
+        this.renderExpenses();
+    },
+
+    setExpensesPage(page) {
+        this.expensesFilter.page = Math.max(1, page);
+        this.renderExpenses();
+    },
+
+    setExpensesPerPage(value) {
+        this.expensesFilter.perPage = value === 'all' ? 'all' : parseInt(value, 10) || 25;
+        this.expensesFilter.page = 1;
         this.renderExpenses();
     },
 
@@ -642,7 +657,36 @@ const UI = {
             ...generalExpenses.map(l => ({ ...l, category: 'General' }))
         ].sort((a, b) => new Date(b.date) - new Date(a.date));
 
+        const totalItems = expenses.length;
+        const perPageSetting = this.expensesFilter.perPage ?? 25;
+        const perPage = perPageSetting === 'all' ? Math.max(1, totalItems) : Number(perPageSetting) || 25;
+        const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+        const currentPage = Math.min(Math.max(1, this.expensesFilter.page || 1), totalPages);
+        this.expensesFilter.page = currentPage;
+        const startIdx = (currentPage - 1) * perPage;
+        const endIdx = Math.min(startIdx + perPage, totalItems);
+        const paginatedExpenses = perPageSetting === 'all' ? expenses : expenses.slice(startIdx, endIdx);
+
         const getPlate = (id) => vehicles.find(v => v.id === id)?.plate || id;
+
+        const buildPageButtons = () => {
+            const pages = [];
+            const delta = 1;
+            for (let p = 1; p <= totalPages; p++) {
+                if (p === 1 || p === totalPages || (p >= currentPage - delta && p <= currentPage + delta)) {
+                    pages.push(p);
+                } else if (pages[pages.length - 1] !== '...') {
+                    pages.push('...');
+                }
+            }
+            return pages.map(p => {
+                if (p === '...') {
+                    return `<span class="px-2 py-1 text-xs text-gray-400">...</span>`;
+                }
+                const active = p === currentPage;
+                return `<button onclick="UI.setExpensesPage(${p})" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${active ? 'bg-primary text-white shadow-sm' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${p}</button>`;
+            }).join('');
+        };
 
         const html = `
             <div class="fade-in space-y-6">
@@ -701,9 +745,9 @@ const UI = {
                     </div>
                 </div>
 
-                <div class="bg-white rounded-xl shadow-sm glass-card overflow-hidden">
+                <div id="expenses-print-section" class="bg-white rounded-xl shadow-sm glass-card overflow-hidden">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left">
+                        <table class="w-full text-left expenses-a4-table">
                             <thead class="bg-gray-50 border-b border-gray-200">
                                 <tr>
                                     <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('date')}</th>
@@ -711,28 +755,28 @@ const UI = {
                                     <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('description')} / ${I18n.t('type')}</th>
                                     <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('cost')}</th>
                                     <th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase">${I18n.t('category')}</th>
-                                    ${await Auth.hasPermission('manage_expenses') ? `<th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase text-right">${I18n.t('actions') || 'Actions'}</th>` : ''}
+                                    ${await Auth.hasPermission('manage_expenses') ? `<th class="px-6 py-3 text-xs font-medium text-gray-500 uppercase text-right no-print">${I18n.t('actions') || 'Actions'}</th>` : ''}
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-200">
-                                ${expenses.length > 0 ? await Promise.all(expenses.map(async e => `
+                                ${paginatedExpenses.length > 0 ? await Promise.all(paginatedExpenses.map(async e => `
                                     <tr class="hover:bg-gray-50 group">
-                                        <td class="px-6 py-4 text-gray-500">${this.formatDate(e.date)}</td>
-                                        <td class="px-6 py-4 font-medium text-gray-900">${getPlate(e.vehicleId)}</td>
-                                        <td class="px-6 py-4 text-sm text-gray-600">
+                                        <td class="px-6 py-3 text-sm text-gray-500">${this.formatDate(e.date)}</td>
+                                        <td class="px-6 py-3 text-sm font-medium text-gray-900">${getPlate(e.vehicleId) || '—'}</td>
+                                        <td class="px-6 py-3 text-sm text-gray-600">
                                             ${e.category === 'Fuel' ? `${e.liters}L ${I18n.t('fuel') || 'Fuel'}` : e.description}
-                                            <span class="block text-xs text-gray-400 capitalize">${e.type}</span>
+                                            <span class="block text-xs text-gray-400 capitalize">${I18n.t(e.type) || e.type}</span>
                                         </td>
-                                        <td class="px-6 py-4 font-bold text-gray-900">${this.formatCurrency(e.cost)}</td>
-                                        <td class="px-6 py-4">
-                                            <span class="px-2 py-1 text-xs font-semibold rounded-full ${e.category === 'Fuel' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'}">
+                                        <td class="px-6 py-3 text-sm font-bold text-gray-900">${this.formatCurrency(e.cost)}</td>
+                                        <td class="px-6 py-3">
+                                            <span class="px-2 py-1 text-xs font-semibold rounded-full ${e.category === 'Fuel' ? 'bg-amber-100 text-amber-800' : (e.category === 'General' ? 'bg-indigo-100 text-indigo-800' : 'bg-red-100 text-red-800')}">
                                                 ${e.category}
                                             </span>
                                         </td>
                                         ${(e.category === 'Fuel' && await Auth.hasPermission('manage_fuel_logs')) ||
                 (e.category === 'Maintenance' && await Auth.hasPermission('manage_maintenance_logs')) ||
                 (e.category === 'General' && await Auth.hasPermission('manage_expenses')) ? `
-                                        <td class="px-6 py-4 text-right whitespace-nowrap">
+                                        <td class="px-6 py-3 text-right whitespace-nowrap no-print">
                                             <div class="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                 <button onclick="App.${e.category === 'Fuel' ? 'editFuelLog' : (e.category === 'Maintenance' ? 'editMaintenanceLog' : 'editGeneralExpense')}('${e.id}')" class="text-blue-600 hover:text-blue-800">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
@@ -757,6 +801,28 @@ const UI = {
                             </tbody>
                         </table>
                     </div>
+                    ${totalItems > 0 ? `
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-3 bg-gray-50 border-t border-gray-200 no-print">
+                        <div class="flex flex-wrap items-center gap-3 text-xs text-gray-600">
+                            <span>Showing <span class="font-semibold text-gray-900">${startIdx + 1}–${endIdx}</span> of <span class="font-semibold text-gray-900">${totalItems}</span> (A4 Sheet ${currentPage} of ${totalPages})</span>
+                            <label class="flex items-center gap-1.5">
+                                <span>Lines/sheet:</span>
+                                <select onchange="UI.setExpensesPerPage(this.value)" class="px-2 py-1 rounded border border-gray-300 bg-white text-xs font-medium text-gray-700 outline-none">
+                                    <option value="25" ${perPageSetting == 25 ? 'selected' : ''}>25 (A4 Fit)</option>
+                                    <option value="20" ${perPageSetting == 20 ? 'selected' : ''}>20</option>
+                                    <option value="15" ${perPageSetting == 15 ? 'selected' : ''}>15</option>
+                                    <option value="30" ${perPageSetting == 30 ? 'selected' : ''}>30</option>
+                                    <option value="all" ${perPageSetting === 'all' ? 'selected' : ''}>All</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="UI.setExpensesPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">Prev</button>
+                            ${buildPageButtons()}
+                            <button onclick="UI.setExpensesPage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">Next</button>
+                        </div>
+                    </div>
+                    ` : ''}
                 </div>
             </div>
         `;

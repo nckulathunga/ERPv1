@@ -912,7 +912,7 @@ const App = {
             return;
         }
         const { jsPDF } = window.jspdf;
-        const doc = new jsPDF();
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
         if (typeof doc.autoTable !== 'function') {
             alert('PDF Table library (jspdf-autotable) is not loaded. Please reload the page.');
@@ -920,72 +920,81 @@ const App = {
         }
 
         const getPlate = async (id) => {
+            if (!id) return '—';
             const v = await Store.getById('vehicles', id);
             return v ? v.plate : id;
         };
 
-        doc.setFontSize(18);
-        doc.text('FleetFlow Report', 14, 22);
-        doc.setFontSize(11);
-        doc.setTextColor(100);
-        doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 30);
+        const A4_ROWS_PER_PAGE = 25;
+        const a4TableOpts = {
+            margin: { top: 14, bottom: 14, left: 10, right: 10 },
+            styles: { fontSize: 8.5, cellPadding: 2, overflow: 'linebreak' },
+            headStyles: { fontSize: 8.5, cellPadding: 2.2 },
+            rowPageBreak: 'avoid'
+        };
 
-        let finalY = 35;
+        const renderA4Section = (title, head, rows, isFirstSection) => {
+            for (let i = 0; i < rows.length; i += A4_ROWS_PER_PAGE) {
+                if (!isFirstSection || i > 0) {
+                    doc.addPage('a4', 'portrait');
+                }
+                const chunk = rows.slice(i, i + A4_ROWS_PER_PAGE);
+                const startY = (isFirstSection && i === 0) ? 34 : 18;
+                doc.setFontSize(12);
+                doc.setTextColor(0);
+                doc.text(i === 0 ? title : `${title} (cont.)`, 10, startY);
+                doc.autoTable({
+                    ...a4TableOpts,
+                    startY: startY + 4,
+                    head,
+                    body: chunk
+                });
+            }
+        };
+
+        doc.setFontSize(16);
+        doc.text('FleetFlow Report', 10, 16);
+        doc.setFontSize(9.5);
+        doc.setTextColor(100);
+        doc.text(`Generated on: ${new Date().toLocaleString()}`, 10, 23);
+
+        let isFirstSection = true;
 
         // Invoices Section
         if (invoices && invoices.length > 0) {
-            doc.setFontSize(14);
-            doc.setTextColor(0);
-            doc.text('Invoices Summary', 14, finalY + 10);
-            doc.autoTable({
-                startY: finalY + 15,
-                head: [['Invoice #', 'Client', 'Date', 'Amount (Rs.)', 'Status']],
-                body: invoices.map(i => [i.id, i.clientId, i.issueDate, i.amount.toLocaleString(undefined, { minimumFractionDigits: 2 }), i.status]),
-            });
-            finalY = doc.lastAutoTable.finalY;
+            const invBody = invoices.map(i => [i.id, i.clientId, i.issueDate, i.amount.toLocaleString(undefined, { minimumFractionDigits: 2 }), i.status]);
+            renderA4Section('Invoices Summary', [['Invoice #', 'Client', 'Date', 'Amount (Rs.)', 'Status']], invBody, isFirstSection);
+            isFirstSection = false;
         }
 
         // Fuel Section
         if (fuel && fuel.length > 0) {
-            doc.setFontSize(14);
-            doc.setTextColor(0);
-            doc.text('Fuel Consumption History', 14, finalY + 15);
             const fuelBody = await Promise.all(fuel.map(async l => [l.date, await getPlate(l.vehicleId), l.liters, l.cost.toLocaleString(undefined, { minimumFractionDigits: 2 }), l.odometer.toLocaleString()]));
-            doc.autoTable({
-                startY: finalY + 20,
-                head: [['Date', 'Vehicle (Plate)', 'Liters', 'Cost (Rs.)', 'Odometer (km)']],
-                body: fuelBody,
-            });
-            finalY = doc.lastAutoTable.finalY;
+            renderA4Section('Fuel Consumption History', [['Date', 'Vehicle (Plate)', 'Liters', 'Cost (Rs.)', 'Odometer (km)']], fuelBody, isFirstSection);
+            isFirstSection = false;
         }
 
         // Maintenance Section
         if (maintenance && maintenance.length > 0) {
-            doc.setFontSize(14);
-            doc.setTextColor(0);
-            if (finalY > 210) { doc.addPage(); finalY = 10; }
-            doc.text('Maintenance History', 14, finalY + 15);
             const maintBody = await Promise.all(maintenance.map(async l => [l.date, await getPlate(l.vehicleId), l.description, l.type, l.cost.toLocaleString(undefined, { minimumFractionDigits: 2 })]));
-            doc.autoTable({
-                startY: finalY + 20,
-                head: [['Date', 'Vehicle (Plate)', 'Description', 'Type', 'Cost (Rs.)']],
-                body: maintBody,
-            });
-            finalY = doc.lastAutoTable.finalY;
+            renderA4Section('Maintenance History', [['Date', 'Vehicle (Plate)', 'Description', 'Type', 'Cost (Rs.)']], maintBody, isFirstSection);
+            isFirstSection = false;
         }
 
         // General Expenses Section
         if (general && general.length > 0) {
-            doc.setFontSize(14);
-            doc.setTextColor(0);
-            if (finalY > 210) { doc.addPage(); finalY = 10; }
-            doc.text('General Expenses History', 14, finalY + 15);
             const generalBody = await Promise.all(general.map(async l => [l.date, I18n.t(l.type) || l.type, l.description, await getPlate(l.vehicleId), l.cost.toLocaleString(undefined, { minimumFractionDigits: 2 })]));
-            doc.autoTable({
-                startY: finalY + 20,
-                head: [['Date', 'Category', 'Description', 'Vehicle (Plate)', 'Cost (Rs.)']],
-                body: generalBody,
-            });
+            renderA4Section('General Expenses History', [['Date', 'Category', 'Description', 'Vehicle (Plate)', 'Cost (Rs.)']], generalBody, isFirstSection);
+            isFirstSection = false;
+        }
+
+        // Page numbers footer
+        const pageCount = doc.internal.getNumberOfPages();
+        for (let p = 1; p <= pageCount; p++) {
+            doc.setPage(p);
+            doc.setFontSize(8);
+            doc.setTextColor(130);
+            doc.text(`Page ${p} of ${pageCount}`, doc.internal.pageSize.getWidth() - 28, doc.internal.pageSize.getHeight() - 7);
         }
 
         doc.save(`${fileName}.pdf`);

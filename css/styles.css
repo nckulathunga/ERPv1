@@ -34,7 +34,7 @@
     background: #a8a8a8; 
 }
 
-/* Invoice Printing */
+/* Invoice & A4 Expenses Printing */
 @media print {
     body * {
         visibility: hidden;
@@ -51,8 +51,37 @@
         padding: 0;
         background-color: white;
     }
-    @page {
+    body:not(:has(#invoice-print-section)) #expenses-print-section,
+    body:not(:has(#invoice-print-section)) #expenses-print-section * {
+        visibility: visible;
+    }
+    body:not(:has(#invoice-print-section)) #expenses-print-section {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
         margin: 0;
+        padding: 0;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        background-color: white;
+    }
+    .no-print {
+        display: none !important;
+    }
+    .expenses-a4-table th,
+    .expenses-a4-table td {
+        padding: 4px 8px !important;
+        font-size: 10px !important;
+        line-height: 1.25 !important;
+    }
+    .expenses-a4-table tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+    @page {
+        size: A4 portrait;
+        margin: 10mm;
     }
 }
 
