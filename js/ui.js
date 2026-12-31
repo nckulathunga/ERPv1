@@ -1151,7 +1151,7 @@ const UI = {
 
     async renderGeneralExpenseForm() {
         const vehicles = await Store.getAll('vehicles');
-        const categories = ['salaries', 'insurance_license', 'accommodation', 'rentals', 'others'];
+        const categories = ['salaries', 'insurance_license', 'accommodation', 'rentals', 'travelling_chargers', 'highway_chargers', 'petrol', 'bank_chargers', 'others'];
 
         return `
             <form id="general-expense-form" onsubmit="App.handleGeneralExpenseSubmit(event)" class="space-y-4">
@@ -1427,7 +1427,7 @@ const UI = {
 
     async renderEditGeneralExpenseForm(expense) {
         const vehicles = await Store.getAll('vehicles');
-        const categories = ['salaries', 'insurance_license', 'accommodation', 'rentals', 'others'];
+        const categories = ['salaries', 'insurance_license', 'accommodation', 'rentals', 'travelling_chargers', 'highway_chargers', 'petrol', 'bank_chargers', 'others'];
 
         return `
             <div class="bg-white p-6 rounded-lg">
