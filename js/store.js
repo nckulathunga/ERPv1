@@ -163,7 +163,6 @@ const Store = {
                 if (error) {
                     console.error(`Error fetching ${collection}:`, error);
                     supabaseFailed = true;
-                    this.isOffline = true;
                 } else {
                     items = data || [];
                 }
@@ -203,7 +202,6 @@ const Store = {
                 const { data, error } = await this.supabase.from(tableName).select('*').eq('id', id).single();
                 if (error) {
                     console.error(`Error fetching ${collection} by ID:`, error);
-                    this.isOffline = true;
                     return this.getAllLocal(collection).find(item => item.id == id);
                 }
                 return data;
@@ -225,7 +223,6 @@ const Store = {
                 const { data, error } = await this.supabase.from(tableName).insert([item]).select();
                 if (error) {
                     console.error(`Error adding to ${collection}:`, error);
-                    this.isOffline = true;
                     return this.addLocal(collection, item);
                 }
                 return data[0];
@@ -257,10 +254,14 @@ const Store = {
         if (this.supabase && !this.isOffline) {
             const tableName = this.getTableName(collection);
             try {
-                const { data, error } = await this.supabase.from(tableName).update(updates).eq('id', id).select();
+                let supabaseUpdates = updates;
+                if (tableName === 'profiles' && updates && 'password' in updates) {
+                    const { password, ...rest } = updates;
+                    supabaseUpdates = rest;
+                }
+                const { data, error } = await this.supabase.from(tableName).update(supabaseUpdates).eq('id', id).select();
                 if (error) {
                     console.error(`Error updating ${collection}:`, error);
-                    this.isOffline = true;
                 } else if (data && data.length > 0) {
                     supabaseResult = data[0];
                 }
@@ -295,7 +296,6 @@ const Store = {
                 const { error } = await this.supabase.from(tableName).delete().eq('id', id);
                 if (error) {
                     console.error(`Error deleting from ${collection}:`, error);
-                    this.isOffline = true;
                 }
             } catch (error) {
                 console.error(`Exception deleting from ${collection}:`, error);
