@@ -221,6 +221,98 @@
 
         .btn-login:active { transform: translateY(0); }
 
+        .btn-partner {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 20px;
+            border-radius: var(--radius-sm);
+            background: linear-gradient(135deg, var(--clr-accent), var(--clr-accent-dark));
+            color: #fff;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 4px 15px rgba(58, 145, 88, 0.28);
+            letter-spacing: 0.2px;
+        }
+
+        .btn-partner:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(58, 145, 88, 0.45);
+        }
+
+        .btn-partner:active { transform: translateY(0); }
+
+        .partner-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: #f3f4f6;
+            padding: 4px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .partner-tab-btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--clr-text-muted);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .partner-tab-btn.active {
+            background: #ffffff;
+            color: var(--clr-accent-dark);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .partner-success {
+            background: rgba(58, 145, 88, 0.1);
+            border: 1px solid rgba(58, 145, 88, 0.35);
+            color: var(--clr-accent-dark);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
+        .modal-btn-partner {
+            background: linear-gradient(135deg, var(--clr-accent), var(--clr-accent-dark));
+            box-shadow: 0 6px 20px rgba(58, 145, 88, 0.28);
+        }
+
+        .modal-btn-partner:hover {
+            box-shadow: 0 10px 28px rgba(58, 145, 88, 0.45);
+        }
+
+        .partner-modal-box {
+            max-width: 480px;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 36px 34px;
+        }
+
+        .partner-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 520px) {
+            .partner-grid-2 { grid-template-columns: 1fr; }
+        }
+
         /* ============================================================
            HERO SECTION
         ============================================================ */
@@ -1002,6 +1094,13 @@
         <div class="navbar-actions">
             <a href="#services" class="btn-nav-anchor">Services</a>
             <a href="#request" class="btn-nav-anchor">Request</a>
+            <button class="btn-partner" id="partner-btn" title="Vehicle Owner Partner Login & Sign Up" onclick="Partner.openAuthModal('login')">
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
+                </svg>
+                Partner
+            </button>
             <button class="btn-login" id="staff-login-btn" title="Staff & Admin Login" onclick="openLoginModal()">
                 <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                     <path stroke-linecap="round" stroke-linejoin="round"
@@ -1242,7 +1341,8 @@
     <footer class="footer">
         <div class="footer-brand">Mathalee<span>(Pvt) Ltd</span></div>
         <p class="footer-copy">© 2026 Mathalee (Pvt) Ltd — 265, Kapumulla, Kuda Uduwa. Hotline: 076 328 2003 |
-            <a href="#" onclick="openLoginModal(); return false;" style="color: var(--clr-accent); text-decoration: none;">Staff Portal →</a>
+            <a href="#" onclick="Partner.openAuthModal('signup'); return false;" style="color: var(--clr-accent); text-decoration: none; font-weight: 600;">Become a Partner →</a> |
+            <a href="#" onclick="openLoginModal(); return false;" style="color: var(--clr-primary); text-decoration: none;">Staff Portal →</a>
         </p>
     </footer>
 
@@ -1288,6 +1388,237 @@
                     <div class="login-spinner"></div>
                 </button>
             </form>
+        </div>
+    </div>
+
+    <!-- ================================================================
+         VEHICLE OWNER PARTNER LOGIN / SIGN UP MODAL
+    ================================================================ -->
+    <div id="partner-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="partner-modal-title">
+        <div class="modal-box partner-modal-box">
+            <button class="modal-close" onclick="Partner.closeAuthModal()" aria-label="Close">
+                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+
+            <div class="modal-logo">
+                <img src="mathalee_logo.png" alt="Mathalee" style="height:56px;width:auto;object-fit:contain;">
+            </div>
+
+            <h2 class="modal-title" id="partner-modal-title">Partner Login</h2>
+            <p class="modal-subtitle" id="partner-modal-subtitle">Sign in to manage your registered vehicles</p>
+
+            <div class="partner-tabs">
+                <button type="button" id="partner-tab-login" class="partner-tab-btn active" onclick="Partner.switchTab('login')">Sign In</button>
+                <button type="button" id="partner-tab-signup" class="partner-tab-btn" onclick="Partner.switchTab('signup')">Sign Up</button>
+            </div>
+
+            <div id="partner-auth-error" class="login-error" style="display:none;"></div>
+            <div id="partner-auth-success" class="partner-success" style="display:none;"></div>
+
+            <!-- Partner Sign In Form -->
+            <form id="partner-login-form" onsubmit="Partner.handleLogin(event)" novalidate>
+                <div class="modal-field">
+                    <label class="modal-label" for="partner-login-email">Email Address</label>
+                    <input class="modal-input" type="email" id="partner-login-email" placeholder="owner@email.com" required autocomplete="email">
+                </div>
+                <div class="modal-field">
+                    <label class="modal-label" for="partner-login-password">Password</label>
+                    <div class="password-wrap">
+                        <input class="modal-input" type="password" id="partner-login-password" placeholder="••••••••" required autocomplete="current-password">
+                        <button type="button" class="toggle-pw" onclick="Partner.togglePassword('partner-login-password')" aria-label="Toggle password">
+                            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="modal-btn modal-btn-partner" id="partner-login-btn">
+                    <span class="login-btn-text">Sign In as Partner</span>
+                    <div class="login-spinner"></div>
+                </button>
+                <p style="text-align:center;font-size:0.82rem;color:var(--clr-text-muted);margin-top:14px;">
+                    Own a truck or lorry? <a href="#" onclick="Partner.switchTab('signup'); return false;" style="color:var(--clr-accent-dark);font-weight:600;text-decoration:none;">Register as a Partner →</a>
+                </p>
+            </form>
+
+            <!-- Partner Sign Up Form -->
+            <form id="partner-signup-form" onsubmit="Partner.handleSignup(event)" style="display:none;" novalidate>
+                <div class="partner-grid-2">
+                    <div class="modal-field">
+                        <label class="modal-label" for="partner-signup-name">Owner Full Name *</label>
+                        <input class="modal-input" type="text" id="partner-signup-name" placeholder="Nimal Perera" required>
+                    </div>
+                    <div class="modal-field">
+                        <label class="modal-label" for="partner-signup-phone">Phone Number *</label>
+                        <input class="modal-input" type="tel" id="partner-signup-phone" placeholder="077 123 4567" required>
+                    </div>
+                </div>
+                <div class="modal-field">
+                    <label class="modal-label" for="partner-signup-email">Email Address *</label>
+                    <input class="modal-input" type="email" id="partner-signup-email" placeholder="owner@email.com" required autocomplete="email">
+                </div>
+                <div class="partner-grid-2">
+                    <div class="modal-field">
+                        <label class="modal-label" for="partner-signup-city">City / Area</label>
+                        <input class="modal-input" type="text" id="partner-signup-city" placeholder="Colombo / Gampaha">
+                    </div>
+                    <div class="modal-field">
+                        <label class="modal-label" for="partner-signup-nic">NIC / Business Reg</label>
+                        <input class="modal-input" type="text" id="partner-signup-nic" placeholder="Optional">
+                    </div>
+                </div>
+                <div class="modal-field">
+                    <label class="modal-label" for="partner-signup-password">Password * (min 6 chars)</label>
+                    <div class="password-wrap">
+                        <input class="modal-input" type="password" id="partner-signup-password" placeholder="Create a password" required minlength="6" autocomplete="new-password">
+                        <button type="button" class="toggle-pw" onclick="Partner.togglePassword('partner-signup-password')" aria-label="Toggle password">
+                            <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div style="border-top:1px solid rgba(0,0,0,0.08);margin:14px 0 12px;padding-top:12px;">
+                    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--clr-accent-dark);margin-bottom:10px;">
+                        First Vehicle Details (Optional — can add later)
+                    </div>
+                    <div class="partner-grid-2">
+                        <div class="modal-field">
+                            <label class="modal-label" for="partner-signup-plate">Plate Number</label>
+                            <input class="modal-input" type="text" id="partner-signup-plate" placeholder="e.g. LO-7770">
+                        </div>
+                        <div class="modal-field">
+                            <label class="modal-label" for="partner-signup-vtype">Vehicle Type</label>
+                            <select class="modal-input" id="partner-signup-vtype">
+                                <option value="14.5 ft Lorry">14.5 ft Lorry</option>
+                                <option value="16.5 ft Lorry">16.5 ft Lorry</option>
+                                <option value="20 ft Truck">20 ft Truck</option>
+                                <option value="10.5 ft Buddy Lorry">10.5 ft Buddy Lorry</option>
+                                <option value="Freezer Truck">Freezer Truck</option>
+                                <option value="Container / Prime Mover">Container / Prime Mover</option>
+                                <option value="Delivery Van">Delivery Van</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-field" style="margin-bottom:8px;">
+                        <label class="modal-label" for="partner-signup-make">Make / Model</label>
+                        <input class="modal-input" type="text" id="partner-signup-make" placeholder="e.g. Isuzu / TATA / Mitsubishi">
+                    </div>
+                </div>
+
+                <button type="submit" class="modal-btn modal-btn-partner" id="partner-signup-btn">
+                    <span class="login-btn-text">Create Partner Account</span>
+                    <div class="login-spinner"></div>
+                </button>
+                <p style="text-align:center;font-size:0.82rem;color:var(--clr-text-muted);margin-top:14px;">
+                    Already registered? <a href="#" onclick="Partner.switchTab('login'); return false;" style="color:var(--clr-accent-dark);font-weight:600;text-decoration:none;">Sign In →</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================================================================
+         PARTNER PORTAL SHELL (hidden until partner login)
+    ================================================================ -->
+    <div id="partner-container" class="hidden" style="position:fixed;inset:0;z-index:1000;background:#f1f5f9;flex-direction:column;">
+        <header style="background:#1e3a5f;color:#fff;padding:0 24px;height:58px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,0.2);">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <img src="mathalee_logo.png" alt="Mathalee" style="height:42px;width:auto;object-fit:contain;background:#fff;padding:3px 8px;border-radius:8px;">
+                <span style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;background:rgba(58,145,88,0.25);border:1px solid rgba(110,232,154,0.4);color:#a5e8be;padding:3px 10px;border-radius:999px;">
+                    Partner Portal
+                </span>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <div id="partner-header-avatar" style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#3a9158,#2d7346);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;">P</div>
+                    <div>
+                        <div id="partner-header-name" style="font-size:0.85rem;font-weight:600;line-height:1.2;">Partner</div>
+                        <div id="partner-header-role" style="font-size:0.7rem;opacity:0.7;line-height:1;">VEHICLE OWNER</div>
+                    </div>
+                </div>
+                <button type="button" onclick="Partner.logout()" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:6px 14px;border-radius:8px;cursor:pointer;font-size:0.8rem;font-weight:600;">
+                    Sign Out
+                </button>
+            </div>
+        </header>
+
+        <main id="partner-main-content" style="flex:1;overflow-y:auto;padding:28px;"></main>
+
+        <!-- Register Vehicle Modal inside Partner Portal -->
+        <div id="partner-vehicle-modal" class="modal-overlay" role="dialog" aria-modal="true" style="z-index:1100;">
+            <div class="modal-box partner-modal-box">
+                <button class="modal-close" onclick="Partner.closeVehicleModal()" aria-label="Close">
+                    <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+                <h2 class="modal-title" style="font-size:1.35rem;">Register Vehicle</h2>
+                <p class="modal-subtitle" style="margin-bottom:20px;">Add a vehicle to work with Mathalee logistics</p>
+                <form id="partner-vehicle-form" onsubmit="Partner.handleAddVehicle(event)">
+                    <div class="partner-grid-2">
+                        <div class="modal-field">
+                            <label class="modal-label">Plate Number *</label>
+                            <input class="modal-input" type="text" name="plate_number" placeholder="e.g. LO-7770" required>
+                        </div>
+                        <div class="modal-field">
+                            <label class="modal-label">Vehicle Type *</label>
+                            <select class="modal-input" name="vehicle_type" required>
+                                <option value="14.5 ft Lorry">14.5 ft Lorry</option>
+                                <option value="16.5 ft Lorry">16.5 ft Lorry</option>
+                                <option value="20 ft Truck">20 ft Truck</option>
+                                <option value="10.5 ft Buddy Lorry">10.5 ft Buddy Lorry</option>
+                                <option value="Freezer Truck">Freezer Truck</option>
+                                <option value="Container / Prime Mover">Container / Prime Mover</option>
+                                <option value="Delivery Van">Delivery Van</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="partner-grid-2">
+                        <div class="modal-field">
+                            <label class="modal-label">Make</label>
+                            <input class="modal-input" type="text" name="make" placeholder="e.g. Isuzu">
+                        </div>
+                        <div class="modal-field">
+                            <label class="modal-label">Model</label>
+                            <input class="modal-input" type="text" name="model" placeholder="e.g. NPR / 14.5">
+                        </div>
+                    </div>
+                    <div class="partner-grid-2">
+                        <div class="modal-field">
+                            <label class="modal-label">Year</label>
+                            <input class="modal-input" type="number" name="year" placeholder="2020" min="1980" max="2035">
+                        </div>
+                        <div class="modal-field">
+                            <label class="modal-label">Capacity (kg)</label>
+                            <input class="modal-input" type="number" name="capacity_kg" placeholder="3500" min="0">
+                        </div>
+                    </div>
+                    <div class="partner-grid-2">
+                        <div class="modal-field">
+                            <label class="modal-label">Insurance Expiry</label>
+                            <input class="modal-input" type="date" name="insurance_expiry">
+                        </div>
+                        <div class="modal-field">
+                            <label class="modal-label">Revenue License Expiry</label>
+                            <input class="modal-input" type="date" name="license_expiry">
+                        </div>
+                    </div>
+                    <div class="modal-field">
+                        <label class="modal-label">Notes (Driver availability, routes, etc.)</label>
+                        <input class="modal-input" type="text" name="notes" placeholder="Optional details">
+                    </div>
+                    <button type="submit" class="modal-btn modal-btn-partner" id="partner-add-vehicle-btn">
+                        Submit Vehicle Registration
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -1369,6 +1700,7 @@
     <script src="js/auth.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/ui.js"></script>
+    <script src="js/partner.js"></script>
     <!-- app.js is loaded dynamically after login to prevent App.init() running on the landing page -->
 
     <!-- ================================================================
@@ -1562,10 +1894,20 @@
         document.getElementById('login-modal').addEventListener('click', function(e) {
             if (e.target === this) closeLoginModal();
         });
+        document.getElementById('partner-modal')?.addEventListener('click', function(e) {
+            if (e.target === this) Partner.closeAuthModal();
+        });
+        document.getElementById('partner-vehicle-modal')?.addEventListener('click', function(e) {
+            if (e.target === this) Partner.closeVehicleModal();
+        });
 
         // Close on Escape key
         document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape') closeLoginModal();
+            if (e.key === 'Escape') {
+                closeLoginModal();
+                Partner.closeAuthModal();
+                Partner.closeVehicleModal();
+            }
         });
 
         function togglePassword() {
@@ -1612,6 +1954,8 @@
         document.addEventListener('DOMContentLoaded', async () => {
             if (Auth.isAuthenticated()) {
                 await bootstrapERP();
+            } else if (typeof Partner !== 'undefined' && Partner.isAuthenticated()) {
+                await Partner.restoreSession();
             }
         });
 
